@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Everyday English</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<style>
+:root{--bg:#07101f;--card:#111c33;--line:#26365a;--tx:#eaf1ff;--mu:#8fa3c7;--blue:#35d8ff;--gold:#ffcc00;--green:#34d399;--red:#f87171}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#12234a,#07101f 60%);color:var(--tx);font-family:'Sarabun','Noto Sans Thai',Tahoma,sans-serif;min-height:100vh}
+.wrap{max-width:900px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+h1{font-size:22px;margin:0 0 4px;color:var(--blue)}h2{margin:0 0 10px;font-size:18px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0a1429;color:var(--tx);font:inherit;margin:5px 0}
+button{padding:11px 16px;border:0;border-radius:10px;background:var(--blue);color:#06121f;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}button.g{background:#26365a;color:var(--tx)}button.r{background:var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
+.tabs button{flex:1;background:#1a2a4d;color:var(--tx)}.tabs button.on{background:var(--blue);color:#06121f}
+.item{border-bottom:1px solid var(--line);padding:10px 4px;display:flex;gap:10px;align-items:flex-start}
+.item .t{flex:1}.item .en{font-size:18px;font-weight:700}.item .rd{color:var(--blue)}.item .mn{color:var(--mu)}
+.item .fb{font-size:14px;margin-top:3px}.item button{padding:7px 10px;flex:0 0 auto}
+.sec{background:#1a2a4d;border-radius:8px;padding:6px 10px;margin:14px 0 4px;font-weight:700;color:var(--gold)}
+.sub{color:var(--mu);font-size:13px;margin:8px 0 0}
+#en{font-size:30px;font-weight:700;min-height:90px;text-align:center;padding:10px}
+#th{text-align:center;color:var(--mu);margin-bottom:8px}
+.stats{display:flex;justify-content:space-around;text-align:center;margin:10px 0}.stats b{display:block;font-size:24px;color:var(--gold)}
+#status{text-align:center;font-size:22px;font-weight:700;min-height:32px}.pass{color:var(--green)}.fail{color:var(--red)}
+#heard{text-align:center;color:var(--mu);min-height:24px}#cd{text-align:center;font-size:28px;color:var(--gold)}
+.modal{display:none;position:fixed;inset:0;background:rgba(4,8,22,.92);z-index:50;align-items:center;justify-content:center;padding:14px}
+.modal .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left}
+.otp{font-size:64px;color:var(--gold);text-align:center;font-weight:800;letter-spacing:8px}
+.err{color:var(--red);font-size:14px}
+.spk{width:100px;height:100px;border-radius:50%;font-size:44px;padding:0;line-height:1}
+.spk.play{animation:pls 1s infinite}@keyframes pls{50%{box-shadow:0 0 0 14px rgba(53,216,255,.25)}}
+.wans{min-height:72px;border:2px dashed var(--line);border-radius:12px;padding:12px;font-size:24px;font-weight:700;text-align:center;word-break:break-word;margin:10px 0;background:#0a1429;-webkit-user-select:none;user-select:none}
+.caret{display:inline-block;width:2px;height:1em;background:var(--blue);vertical-align:-3px;margin-left:2px;animation:blk 1s steps(1) infinite}@keyframes blk{50%{opacity:0}}
+#wkb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.kr{display:flex;gap:5px;margin:5px 0;justify-content:center}
+.k{flex:1;min-width:0;padding:12px 0;font-size:18px;background:#1a2a4d;color:var(--tx);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.k:active{background:var(--blue);color:#06121f}.k.sp{flex:4}.k.bs{flex:1.6;background:#3b2030}
+</style></head><body>
+<div class="wrap">
+
+<!-- LOGIN (บังคับกรอกทุกช่อง) -->
+<div id="login" class="card" style="margin-top:8vh">
+<h1>🎤 Everyday English</h1>
+<div class="sub">ระบบฝึกฝนและประเมินการออกเสียงภาษาอังกฤษ</div><br>
+<input id="fn" placeholder="ชื่อ"><input id="ln" placeholder="นามสกุล"><input id="cls" placeholder="ชั้น (เช่น ปวช.1/2)">
+<div id="lerr" class="err"></div><br><button style="width:100%" onclick="doLogin()">เข้าใช้งาน</button>
+</div>
+
+<div id="app" style="display:none">
+<div class="card row"><div><b id="who"></b></div>
+<button class="g" onclick="openRank()">🏆 Rank</button><button class="g" onclick="openAdmin()">⚙️</button><button class="g" onclick="logout()">ออก</button></div>
+<div class="row tabs card"><button id="tP" class="on" onclick="tab('P')">📖 โหมดฝึกฝน</button><button id="tT" onclick="tab('T')">🎤 ทดสอบการพูด</button><button id="tW" onclick="tab('W')">✍️ ทดสอบการเขียน</button></div>
+
+<!-- PRACTICE -->
+<div id="pP">
+<div class="card"><div class="row">
+<select id="pu"></select>
+<select id="pt"><option value="vocab">คำศัพท์</option><option value="sent">ประโยค</option></select>
+</div><div class="sub" id="pinfo"></div></div>
+<div class="card" id="plist">กำลังโหลดข้อมูล...</div>
+</div>
+
+<!-- TEST -->
+<div id="pT" style="display:none">
+<div class="card"><div id="tinfo" class="sub" style="text-align:center;font-size:15px"></div>
+<div id="qn" class="sub" style="text-align:center"></div>
+<div id="en">—</div><div id="th"></div>
+<div id="cd"></div><div id="status"></div><div id="heard"></div>
+<div class="stats"><div>คะแนนรวม<b id="ts">0</b></div><div>ผ่าน<b id="tp" class="pass">0</b></div><div>ไม่ผ่าน<b id="tf" class="fail">0</b></div><div>ข้อนี้<b id="sc">0%</b></div></div>
+<button id="go" style="width:100%" onclick="startTest()">▶️ เริ่มทดสอบ</button></div>
+<div class="card" id="otpBox" style="display:none;text-align:center">
+<h2>🎁 คุณผ่านเกณฑ์!</h2><div class="otp" id="otpv"></div><div id="otpinfo" class="sub"></div><br>
+<button onclick="dlOtp()">⬇️ ดาวน์โหลดภาพ OTP</button><div class="sub">หรือแคปหน้าจอนี้ส่ง/แสดงให้ครูเพื่อรับรางวัล</div></div>
+</div>
+
+<!-- WRITING TEST -->
+<div id="pW" style="display:none">
+<div class="card"><div id="winfo" class="sub" style="text-align:center;font-size:15px"></div>
+<div id="wqn" class="sub" style="text-align:center"></div>
+<div id="wprompt" style="text-align:center;margin:14px 0"><button id="wspk" class="spk" onclick="wPlay()" disabled>🔊</button><div id="whint" class="sub">กด “เริ่มทดสอบ” เพื่อเริ่ม</div></div>
+<div id="wans" class="wans" style="display:none"><span id="wtxt"></span><span class="caret"></span></div>
+<div id="wres" style="text-align:center"></div>
+<div id="wkb" style="display:none"></div>
+<button id="wsubmit" style="width:100%;margin-top:8px;display:none" onclick="wSubmit()">✔️ ส่งคำตอบ</button>
+<div class="stats"><div>คะแนนรวม<b id="wts">0</b></div><div>ผ่าน<b id="wtp" class="pass">0</b></div><div>ไม่ผ่าน<b id="wtf" class="fail">0</b></div><div>ข้อนี้<b id="wsc">0%</b></div></div>
+<button id="wgo" style="width:100%" onclick="startW()">▶️ เริ่มทดสอบการเขียน</button></div>
+<div class="card" id="wOtpBox" style="display:none;text-align:center">
+<h2>🎁 คุณผ่านเกณฑ์!</h2><div class="otp" id="wotpv"></div><div id="wotpinfo" class="sub"></div><br>
+<button onclick="dlOtpW()">⬇️ ดาวน์โหลดภาพ OTP</button><div class="sub">หรือแคปหน้าจอนี้ส่ง/แสดงให้ครูเพื่อรับรางวัล</div></div>
+</div>
+</div>
+</div>
+
+<!-- Modals -->
+<div class="modal" id="mCheat"><div class="box" style="text-align:center"><h2 class="fail">🚨 ตรวจพบพฤติกรรมส่อทุจริต</h2><p>ตัดคะแนนข้อนี้ (ห้ามออกจากหน้าจอ/แคปหน้าจอ/คัดลอก ระหว่างทดสอบ)</p><button onclick="$('mCheat').style.display='none'">รับทราบ</button></div></div>
+<div class="modal" id="mRank"><div class="box" style="max-width:680px"><h2>🏆 อันดับผู้เรียน</h2><div id="rk">กำลังโหลด...</div><br><button class="g" onclick="$('mRank').style.display='none'">ปิด</button></div></div>
+<div class="modal" id="mAdmin"><div class="box"><h2>⚙️ Admin</h2>
+<div id="aLogin"><input type="password" id="apw" placeholder="รหัสผ่าน"><div id="aerr" class="err"></div><button onclick="adminLogin()">เข้าสู่ระบบ</button></div>
+<div id="aCtl" style="display:none">
+<div class="sub">เลือกชุดข้อสอบ</div>
+<select id="au" onchange="cfg('unit',+this.value)"></select>
+<select id="at" onchange="cfg('type',this.value)"><option value="vocab">คำศัพท์</option><option value="sent">ประโยค</option></select>
+<div class="sub">ระดับความยาก (ใช้เมื่อเลือก Mix 17 หน่วย)</div>
+<select id="al" onchange="cfg('level',this.value)"><option value="random">🎲 Random ทุกระดับ (17 หน่วย)</option><option value="low">LOW (สั้น)</option><option value="medium">MEDIUM (ปานกลาง)</option><option value="high">HIGH (ยาว)</option></select>
+<div class="sub" id="lvinfo"></div>
+<div class="row" style="margin-top:10px"><span>จำนวนข้อสอบ</span><button class="g" onclick="step('count',-1)">−</button><b id="ac">10</b><button class="g" onclick="step('count',1)">+</button></div>
+<div class="row" style="margin-top:10px"><span>เกณฑ์ผ่านขั้นต่ำ (ข้อ)</span><button class="g" onclick="step('pass',-1)">−</button><b id="ap">5</b><button class="g" onclick="step('pass',1)">+</button></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:18px 0 12px">
+<h2>✍️ โหมดทดสอบการเขียน</h2>
+<div class="sub">ประเภทข้อสอบ</div>
+<select id="awt" onchange="wcfg('type',this.value)"><option value="vocab">คำศัพท์</option><option value="sent">ประโยค</option><option value="both">คำศัพท์ + ประโยค</option></select>
+<div class="sub">ระดับการทดสอบ</div>
+<select id="awl" onchange="wcfg('level',this.value)"><option value="low">LOW (สั้น)</option><option value="medium">MEDIUM (ปานกลาง)</option><option value="high">HIGH (ยาว)</option><option value="random">🎲 Random 17 หน่วย (ทุกระดับ)</option></select>
+<div class="sub" id="wlvinfo"></div>
+<div class="row" style="margin-top:10px"><span>จำนวนข้อสอบ</span><button class="g" onclick="wstep('count',-1)">−</button><b id="awc">10</b><button class="g" onclick="wstep('count',1)">+</button></div>
+<div class="row" style="margin-top:10px"><span>เกณฑ์ผ่านขั้นต่ำ (ข้อ)</span><button class="g" onclick="wstep('pass',-1)">−</button><b id="awp">5</b><button class="g" onclick="wstep('pass',1)">+</button></div>
+</div><br><button class="g" onclick="$('mAdmin').style.display='none'">ปิด</button></div></div>
+
+<script>
+/* ===== ตั้งค่า ===== */
+const GAS_URL = "https://script.google.com/macros/s/AKfycbw5LCcHzopLBXYvT4tqiKcr92hJVNBDtoRi8Isd9sNQlAzM4VWyhYQQxBRPK2Ukac--/exec";
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDtYx4dgappQ99UkvWV4x0N0qcop8JAg90",
+  authDomain: "engtesteverydayenglish.firebaseapp.com",
+  databaseURL: "https://engtesteverydayenglish-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "engtesteverydayenglish",
+  storageBucket: "engtesteverydayenglish.firebasestorage.app",
+  messagingSenderId: "484056117149",
+  appId: "1:484056117149:web:dede1964872806c96dc974"
+};
+const ADMIN_PASSWORD = "1234";
+const PASS_SCORE = 80;
+const $ = id => document.getElementById(id);
+
+let D = {vocab: [], sent: []}, user = null, db = null;
+let cfgv = {unit: 0, type: "sent", count: 10, pass: 5, level: "random"};
+let cfgW = {type: "vocab", level: "random", count: 10, pass: 5};   // ตั้งค่าโหมดทดสอบการเขียน (Firebase: pronun/configW)
+let WQ = [], wqi = 0, wtotal = 0, wpc = 0, wfc = 0, wTesting = false, wPhase = false, wTyped = "", wPlayed = false, wsid = 0, wotp = "", wtm = {}, wMark = new Set();
+
+/* ===== ตรวจเบราว์เซอร์ในแอป (Messenger / Facebook ฯลฯ) → เปิดใน Chrome อัตโนมัติ หรือให้เลือกเปิดใน Browser ===== */
+(function openInBrowser() {
+  const ua = navigator.userAgent || "";
+  const isAndroid = /Android/i.test(ua), isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const inApp = /FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|Instagram|Line\/|MicroMessenger|TikTok|musical_ly|Zalo|Snapchat|Twitter/i.test(ua) || (isAndroid && /; wv\)/.test(ua));
+  const hasSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  if (!inApp && hasSR) return;                       // Chrome/Safari ปกติ ใช้งานได้เลย
+  const u = new URL(location.href), rest = u.host + u.pathname + u.search + u.hash, scheme = u.protocol.replace(":", "");
+  const chromeUrl = isAndroid ? `intent://${rest}#Intent;scheme=${scheme};package=com.android.chrome;end`
+    : isIOS ? location.href.replace(/^https:/, "googlechromes:").replace(/^http:/, "googlechrome:") : "";
+  const chooserUrl = isAndroid ? `intent://${rest}#Intent;scheme=${scheme};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end` : "";
+  const isChromeLike = /Chrome|CriOS|CrMo/i.test(ua) && !inApp;
+  // 1) เปิด Chrome อัตโนมัติ (ถ้าเครื่องมี Chrome จะเด้งไปเปิดเอง; ถ้าไม่มี จะไม่เกิดอะไรขึ้นและแสดงตัวเลือกด้านล่าง)
+  const auto = chromeUrl && !isChromeLike && !sessionStorage.getItem("pt_tried_chrome");
+  if (auto) { sessionStorage.setItem("pt_tried_chrome", "1"); setTimeout(() => { location.href = chromeUrl; }, 400); }
+  // 2) หน้าต่างให้เลือก (แสดงต่อไปหากยังอยู่ในหน้านี้)
+  const m = document.createElement("div"); m.className = "modal"; m.id = "mBrowser"; m.style.display = "flex"; m.style.zIndex = 60;
+  const why = inApp ? "เว็บแอปนี้เปิดอยู่ในเบราว์เซอร์ของแอป (เช่น Messenger / Facebook) ซึ่งมักไม่อนุญาตให้ใช้ไมโครโฟน" : "เบราว์เซอร์นี้ไม่รองรับการรู้จำเสียง";
+  m.innerHTML = `<div class="box" style="text-align:center"><h2>🎙️ ต้องเปิดในเบราว์เซอร์</h2>
+<p class="sub" style="font-size:14px">${why}<br>กรุณาเปิดด้วย <b>Chrome</b> หรือเบราว์เซอร์อื่นเพื่อใช้ไมค์</p>
+<div id="bAuto" class="sub">${auto ? "⏳ กำลังเปิดใน Chrome อัตโนมัติ..." : ""}</div>
+${chromeUrl ? '<button style="width:100%;margin:6px 0" id="bChrome">🌐 เปิดใน Chrome</button>' : ""}
+${chooserUrl ? '<button class="g" style="width:100%;margin:6px 0" id="bChoose">🧭 เลือกเปิดใน Browser อื่น</button>' : ""}
+<button class="g" style="width:100%;margin:6px 0" id="bCopy">📋 คัดลอกลิงก์ไปวางใน Browser</button>
+<div class="sub" style="text-align:left;font-size:13px;margin-top:10px">หากปุ่มด้านบนไม่ทำงาน (เช่น ยังไม่ได้ติดตั้ง Chrome) ให้แตะเมนู <b>⋮</b> หรือ <b>⋯</b> มุมขวาบน แล้วเลือก <b>“เปิดในเบราว์เซอร์”</b>${isIOS ? " (iPhone แนะนำ Safari)" : ""}</div>
+<button class="g" style="width:100%;margin-top:12px" id="bSkip">ใช้งานต่อในหน้านี้ (ไมค์อาจใช้ไม่ได้)</button></div>`;
+  document.body.appendChild(m);
+  const go = url => { location.href = url; };
+  if (chromeUrl) m.querySelector("#bChrome").onclick = () => go(chromeUrl);
+  if (chooserUrl) m.querySelector("#bChoose").onclick = () => go(chooserUrl);
+  m.querySelector("#bCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText(location.href); }
+    catch (e) { const t = document.createElement("textarea"); t.value = location.href; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (x) {} t.remove(); }
+    m.querySelector("#bAuto").textContent = "✅ คัดลอกลิงก์แล้ว นำไปวางในช่องที่อยู่ของ Chrome/Browser";
+  };
+  m.querySelector("#bSkip").onclick = () => { m.style.display = "none"; };
+  if (auto) setTimeout(() => { const a = m.querySelector("#bAuto"); if (a) a.textContent = "ยังอยู่หน้านี้? ถ้าไม่มี Chrome ให้เลือกปุ่มด้านล่างแทน"; }, 3000);
+})();
+
+/* ===== เริ่มระบบ ===== */
+const UNITS = '<option value="0">🎲 Mix สุ่มทั้ง 17 หน่วย</option>' + Array.from({length: 17}, (_, i) => `<option value="${i + 1}">หน่วยที่ ${i + 1}</option>`).join("");
+["pu", "au"].forEach(id => $(id).innerHTML = UNITS);
+try { const s = JSON.parse(localStorage.getItem("pt_user") || "null"); if (s) { fn.value = s.fn; ln.value = s.ln; cls.value = s.cls; } } catch (e) {}
+
+async function initFirebase() {
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG); db = firebase.database();
+    db.ref("pronun/config").on("value", s => { const v = s.val(); if (v) { cfgv = Object.assign(cfgv, v); showCfg(); } });
+    db.ref("pronun/configW").on("value", s => { const v = s.val(); if (v) { cfgW = Object.assign(cfgW, v); showWCfg(); } });
+  } catch (e) { console.error("Firebase:", e); }
+}
+async function loadData() {
+  try { D = await (await fetch(GAS_URL + "?action=getData&t=" + Date.now())).json(); renderPractice(); showCfg(); showWCfg(); }
+  catch (e) { $("plist").innerHTML = '<span class="err">โหลดข้อมูลจาก Google Sheet ไม่สำเร็จ ตรวจสอบ GAS_URL</span>'; }
+}
+initFirebase();
+
+/* ===== Login ===== */
+function doLogin() {
+  const f = fn.value.trim(), l = ln.value.trim(), c = cls.value.trim();
+  if (!f || !l || !c) { $("lerr").textContent = "กรุณากรอก ชื่อ นามสกุล และชั้น ให้ครบทุกช่อง"; return; }
+  user = {fn: f, ln: l, cls: c};
+  localStorage.setItem("pt_user", JSON.stringify(user));
+  fetch(`${GAS_URL}?action=login&fn=${encodeURIComponent(f)}&ln=${encodeURIComponent(l)}&cls=${encodeURIComponent(c)}`, {mode: "no-cors"}).catch(() => {});
+  $("login").style.display = "none"; $("app").style.display = "block";
+  $("who").textContent = `👤 ${f} ${l} (${c})`;
+  loadData(); showCfg(); showWCfg();
+}
+function logout() { if ((testing || wTesting) && !confirm("ออกจากการทดสอบกลางคัน?")) return; location.reload(); }
+function tab(t) {
+  if (wTesting && t !== "W") return alert("กำลังทดสอบการเขียนอยู่ ไม่สามารถสลับโหมดได้");
+  if (testing && t === "W") return alert("กำลังทดสอบการพูดอยู่ ไม่สามารถสลับโหมดได้");
+  $("pP").style.display = t === "P" ? "block" : "none"; $("pT").style.display = t === "T" ? "block" : "none"; $("pW").style.display = t === "W" ? "block" : "none";
+  $("tP").className = t === "P" ? "on" : ""; $("tT").className = t === "T" ? "on" : ""; $("tW").className = t === "W" ? "on" : "";
+  if (t === "P" || t === "W") stopAll();
+}
+
+/* ===== เสียง / รู้จำเสียง ===== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, onRes = null;
+if (SR) {
+  rec = new SR(); rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 1;
+  rec.onresult = e => { const f = onRes; onRes = null; if (f) f(e.results[0][0].transcript); };
+  rec.onerror = () => { const f = onRes; onRes = null; if (f) f(null); };
+  rec.onend = () => { const f = onRes; onRes = null; if (f) f(null); };
+}
+function listen(cb) { onRes = cb; try { rec.start(); } catch (e) { onRes = null; cb(null); } }
+function speak(t) {
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; u.rate = .85; speechSynthesis.speak(u);
+}
+function beep() {
+  try {
+    const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+    o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); o.stop(a.currentTime + .25);
+    return new Promise(r => setTimeout(r, 350));
+  } catch (e) { return Promise.resolve(); }
+}
+function similarity(s1, s2) {
+  s1 = s1.toLowerCase().replace(/[^a-z0-9\s]/g, "").trim(); s2 = s2.toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
+  if (s1 === s2) return 100; if (!s1.length || !s2.length) return 0;
+  const costs = [];
+  for (let i = 0; i <= s1.length; i++) {
+    let last = i;
+    for (let j = 0; j <= s2.length; j++) {
+      if (i == 0) costs[j] = j;
+      else if (j > 0) {
+        let nv = costs[j - 1];
+        if (s1.charAt(i - 1) !== s2.charAt(j - 1)) nv = Math.min(nv, last, costs[j]) + 1;
+        costs[j - 1] = last; last = nv;
+      }
+    }
+    if (i > 0) costs[s2.length] = last;
+  }
+  const m = Math.max(s1.length, s2.length);
+  return Math.round((m - costs[s2.length]) / m * 100);
+}
+
+/* ===== โหมดฝึกฝน ===== */
+$("pu").onchange = $("pt").onchange = renderPractice;
+function pool(type, unit) { return (D[type] || []).filter(r => !unit || r[0] === unit); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+function renderPractice() {
+  const unit = +$("pu").value, type = $("pt").value, rows = pool(type, unit);
+  $("pinfo").textContent = `${unit ? "หน่วยที่ " + unit : "Mix ทั้ง 17 หน่วย"} · ${type === "vocab" ? "คำศัพท์" : "ประโยค"} · ทั้งหมด ${rows.length} รายการ`;
+  let h = "", cur = null;
+  rows.forEach((r, i) => {
+    if (r[0] !== cur) { cur = r[0]; h += `<div class="sec">${esc(r[1])}</div>`; }
+    h += `<div class="item"><div class="t"><div class="en">${esc(r[3])}</div><div class="rd">${esc(r[4])}</div><div class="mn">${esc(r[5])}</div><div class="fb" id="fb${i}"></div></div>
+<button class="g" onclick="speak(${JSON.stringify(r[3]).replace(/"/g, "&quot;")})">🔊</button><button onclick="practiceMic(${i})">🎤</button></div>`;
+  });
+  $("plist").innerHTML = h || "ไม่มีข้อมูล";
+  window._pr = rows;
+}
+function practiceMic(i) {
+  if (!rec) return alert("เบราว์เซอร์ไม่รองรับการรู้จำเสียง กรุณาใช้ Chrome หรือ Safari");
+  const el = $("fb" + i); el.textContent = "🎙️ พูดเลย..."; el.className = "fb";
+  listen(t => {
+    if (t === null) { el.textContent = "ไม่ได้ยินเสียง ลองใหม่"; el.className = "fb fail"; return; }
+    const s = similarity(window._pr[i][3], t);
+    el.textContent = `ได้ยิน: "${t}" · ${s}% ${s >= PASS_SCORE ? "✅" : "❌ ลองอีกครั้ง"}`; el.className = "fb " + (s >= PASS_SCORE ? "pass" : "fail");
+  });
+}
+function stopAll() { speechSynthesis.cancel(); try { rec && rec.abort(); } catch (e) {} onRes = null; }
+
+/* ===== โหมดทดสอบ ===== */
+let Q = [], qi = 0, total = 0, pc = 0, fc = 0, testing = false, phase = false, running = false;
+let tmr = {}, otp = "";
+function showCfg() {
+  $("tinfo").innerHTML = `ชุดข้อสอบ: <b>${cfgv.unit ? "หน่วยที่ " + cfgv.unit : "Mix ทั้ง 17 หน่วย"}</b> · <b>${cfgv.type === "vocab" ? "คำศัพท์" : "ประโยค"}</b>${lvName()} · ${cfgv.count} ข้อ · ผ่านอย่างน้อย ${cfgv.pass} ข้อ${freshLeft()}`;
+  $("au").value = cfgv.unit; $("al").value = cfgv.level || "random"; $("al").disabled = !!cfgv.unit; $("lvinfo").textContent = cfgv.unit ? "ระดับความยากใช้ได้เฉพาะแบบ Mix 17 หน่วย" : lvInfo(); $("at").value = cfgv.type; $("ac").textContent = cfgv.count; $("ap").textContent = cfgv.pass;
+}
+/* ระดับความยาก: จัดอัตโนมัติจากความยาวข้อความ (จำนวนคำเป็นหลัก ตามด้วยจำนวนตัวอักษร) แบ่งเป็น 3 ส่วนเท่าๆ กันทั้งชุด */
+const LVL = {};
+function levels(type) {
+  const rows = D[type] || [];
+  if (LVL[type] && LVL[type].n === rows.length) return LVL[type];
+  const m = r => r[3].trim().split(/\s+/).length + r[3].length / 1000;
+  const ms = rows.map(m).sort((a, b) => a - b);
+  return LVL[type] = {n: rows.length, m, lo: ms[Math.floor(ms.length / 3)] || 0, hi: ms[Math.floor(ms.length * 2 / 3)] || 0};
+}
+function levelOf(type, r) { const L = levels(type), v = L.m(r); return v <= L.lo ? "low" : v > L.hi ? "high" : "medium"; }
+function testPool() {
+  let p = pool(cfgv.type, cfgv.unit);
+  if (!cfgv.unit && cfgv.level && cfgv.level !== "random") p = p.filter(r => levelOf(cfgv.type, r) === cfgv.level);
+  return p;
+}
+function lvName() { return cfgv.unit || !cfgv.level || cfgv.level === "random" ? "" : " · ระดับ " + cfgv.level.toUpperCase(); }
+function lvInfo() {
+  const rows = D[cfgv.type] || []; if (!rows.length) return "";
+  const g = {low: [], medium: [], high: []};
+  rows.forEach(r => g[levelOf(cfgv.type, r)].push(r[3].trim().split(/\s+/).length));
+  const f = k => g[k].length ? `${g[k].length} ข้อ (${Math.min(...g[k])}–${Math.max(...g[k])} คำ)` : "0 ข้อ";
+  return `LOW ${f("low")} · MEDIUM ${f("medium")} · HIGH ${f("high")}`;
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function askedKey() { return "pt_asked|" + [user.fn, user.ln, user.cls, cfgv.type, cfgv.unit, cfgv.unit ? "" : cfgv.level].join("|").toLowerCase(); }
+function getAsked() { try { return new Set(JSON.parse(localStorage.getItem(askedKey()) || "[]")); } catch (e) { return new Set(); } }
+let markSet = new Set();
+// สุ่มข้อที่ยังไม่เคยออก จนครบทั้งชุดจึงเริ่มวนใหม่ (จำแยกตามผู้เรียน + ประเภท + หน่วย)
+function pickFresh(p, n) {
+  const uniq = [...new Map(p.map(r => [r[3].toLowerCase(), r])).values()];
+  const seen = getAsked();
+  let out = shuffle(uniq.filter(r => !seen.has(r[3].toLowerCase()))).slice(0, n);
+  markSet = new Set(out.map(r => r[3].toLowerCase()));
+  if (out.length < n && uniq.length > out.length) {          // ครบทั้งชุดแล้ว เริ่มรอบใหม่
+    const used = new Set(out.map(r => r[3].toLowerCase()));
+    const fill = shuffle(uniq.filter(r => !used.has(r[3].toLowerCase()))).slice(0, n - out.length);
+    localStorage.setItem(askedKey(), "[]");
+    out = out.concat(fill);
+    markSet = new Set(out.map(r => r[3].toLowerCase()));       // รอบใหม่: นับทุกข้อที่ออกในชุดนี้
+  }
+  return shuffle(out);
+}
+function markAsked(q) {
+  const k = q[3].toLowerCase(); if (!markSet.has(k)) return;
+  const seen = getAsked(); seen.add(k); localStorage.setItem(askedKey(), JSON.stringify([...seen]));
+}
+function freshLeft() {
+  if (!user) return "";
+  const u = new Set(testPool().map(r => r[3].toLowerCase())), seen = getAsked();
+  let left = 0; u.forEach(k => { if (!seen.has(k)) left++; });
+  return u.size ? ` · ข้อใหม่ที่ยังไม่เคยออก ${left}/${u.size}` : "";
+}
+function startTest() {
+  if (!rec) return alert("เบราว์เซอร์ไม่รองรับการรู้จำเสียง กรุณาใช้ Chrome หรือ Safari");
+  const p = testPool();
+  if (!p.length) return alert("ยังไม่มีข้อมูลข้อสอบ");
+  Q = pickFresh(p, cfgv.count);
+  qi = 0; total = pc = fc = 0; testing = true; otp = "";
+  $("otpBox").style.display = "none"; upd(); loadQ();
+}
+function upd() { $("ts").textContent = total; $("tp").textContent = pc; $("tf").textContent = fc; }
+function loadQ() {
+  const q = Q[qi]; phase = false; running = false;
+  $("qn").textContent = `ข้อที่ ${qi + 1} / ${Q.length}`;
+  $("en").textContent = "กดปุ่มเพื่อแสดงโจทย์"; $("th").textContent = q[5];
+  $("status").textContent = ""; $("status").className = ""; $("heard").textContent = ""; $("cd").textContent = ""; $("sc").textContent = "0%";
+  $("go").disabled = false; $("go").textContent = "🎤 เริ่มพูด"; $("go").onclick = startQ;
+}
+function syl(w) {
+  w = w.toLowerCase().replace(/[^a-z]/g, ""); if (w.length <= 3) return 1;
+  w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "").replace(/^y/, ""); const m = w.match(/[aeiouy]{1,2}/g); return m ? m.length : 1;
+}
+function timing(s) {
+  const w = s.trim().split(/\s+/); let sy = 0; w.forEach(x => sy += syl(x));
+  return {display: Math.max(2500, w.length * 500 + 1000), speech: Math.min(15000, Math.max(8000, sy * 850 + w.length * 500))};
+}
+function startQ() {
+  if (running) return;
+  const target = Q[qi][3], t = timing(target);
+  markAsked(Q[qi]);
+  phase = true; $("go").disabled = true; $("go").textContent = "⏳ กำลังแสดงโจทย์...";
+  $("status").textContent = "เตรียมตัวพูด..."; $("status").className = "";
+  const words = target.split(/\s+/); $("en").innerHTML = words.map(w => `<span style="opacity:0;transition:opacity .25s">${esc(w)} </span>`).join("");
+  const sp = $("en").querySelectorAll("span"); let k = 0;
+  clearInterval(tmr.disp); tmr.disp = setInterval(() => { if (k < sp.length) { sp[k].style.opacity = 1; sp[k++].style.color = "#35d8ff"; } else clearInterval(tmr.disp); }, Math.floor(t.display / words.length));
+  tmr.mic = setTimeout(async () => {
+    await beep(); if (!phase) return;
+    running = true; $("go").textContent = "🎙️ กำลังฟัง..."; $("status").textContent = "พูดเลย!"; $("heard").textContent = "";
+    let left = Math.ceil(t.speech / 1000); const show = () => $("cd").textContent = `00:${String(left).padStart(2, "0")}`; show();
+    clearInterval(tmr.cd); tmr.cd = setInterval(() => { if (--left >= 0) show(); else clearInterval(tmr.cd); }, 1000);
+    tmr.to = setTimeout(() => { if (running) { try { rec.abort(); } catch (e) {} onRes = null; endQ(null, "หมดเวลาพูด ⏱️"); } }, t.speech);
+    listen(txt => { if (running) endQ(txt, "ไม่พบเสียงพูด ⚠️"); });
+  }, t.display);
+}
+function clearT() { clearInterval(tmr.disp); clearInterval(tmr.cd); clearTimeout(tmr.mic); clearTimeout(tmr.to); clearTimeout(tmr.nx); }
+function endQ(txt, failMsg) {
+  running = false; phase = false; clearT();
+  if (txt === null) { fc++; $("status").textContent = failMsg; $("status").className = "fail"; }
+  else {
+    const s = similarity(Q[qi][3], txt); total += s; $("sc").textContent = s + "%"; $("heard").textContent = `AI ได้ยิน: "${txt}"`;
+    if (s >= PASS_SCORE) { pc++; $("status").textContent = "PASS ✅"; $("status").className = "pass"; } else { fc++; $("status").textContent = "FAIL ❌"; $("status").className = "fail"; }
+  }
+  upd(); $("go").disabled = true; tmr.nx = setTimeout(nextQ, 1500);
+}
+function nextQ() { if (++qi < Q.length) loadQ(); else finish(); }
+
+/* ===== ระบบป้องกันการทุจริต: ออกจากแอป / แคปหน้าจอ / คัดลอก = ตัดคะแนนข้อนั้น ===== */
+function cheat() {
+  if (wTesting && wPhase) return wCheat();
+  if (!testing || !phase) return;
+  $("mCheat").style.display = "flex"; phase = false; running = false; clearT();
+  try { rec.abort(); } catch (e) {} onRes = null;
+  fc++; upd(); $("status").textContent = "ทุจริต! ข้ามข้อ ❌"; $("status").className = "fail"; $("en").textContent = "— ถูกตัดคะแนนข้อนี้ —";
+  tmr.nx = setTimeout(nextQ, 2500);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) cheat(); });
+document.addEventListener("copy", e => { if ((testing && phase) || (wTesting && wPhase)) { e.preventDefault(); cheat(); } });
+document.addEventListener("contextmenu", e => { if ((testing && phase) || (wTesting && wPhase)) e.preventDefault(); });
+document.addEventListener("keydown", e => {
+  if (wTesting && wPhase && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== "PrintScreen") { e.preventDefault(); return; }   // โหมดเขียน: ไม่รับตัวอักษรจากคีย์บอร์ดจริงของอุปกรณ์
+  if (e.key === "PrintScreen" || (e.ctrlKey && e.key === "c") || (e.metaKey && e.shiftKey && ["3", "4", "s"].includes(e.key))) cheat();
+});
+
+/* ===== สรุปผล / OTP / บันทึก ===== */
+function finish() {
+  testing = false; phase = false; showCfg();
+  $("qn").textContent = "ทดสอบเสร็จสิ้น!"; $("en").textContent = "🎉 COMPLETE!"; $("th").textContent = `ผ่าน ${pc}/${Q.length} ข้อ · คะแนนรวม ${total}`; $("cd").textContent = "";
+  const ok = pc >= cfgv.pass;
+  if (ok) {
+    otp = String(Math.floor(1000 + Math.random() * 9000));
+    if (db) db.ref("pronun/otps/" + otp).set({valid: true, name: user.fn + " " + user.ln, cls: user.cls, t: Date.now()});
+    $("otpv").textContent = otp; $("otpinfo").textContent = `${user.fn} ${user.ln} (${user.cls}) · ผ่าน ${pc}/${Q.length} ข้อ · ${total} คะแนน`;
+    $("otpBox").style.display = "block"; $("status").textContent = "คุณผ่านเกณฑ์! 🎁"; $("status").className = "pass";
+  } else { $("status").textContent = `ยังไม่ผ่านเกณฑ์ (ต้องผ่านอย่างน้อย ${cfgv.pass} ข้อ) ✌️`; $("status").className = "fail"; }
+  const q = new URLSearchParams({action: "save", fn: user.fn, ln: user.ln, cls: user.cls, mode: "test", unit: cfgv.unit || ("Mix" + (cfgv.level && cfgv.level !== "random" ? "-" + cfgv.level.toUpperCase() : "")), type: cfgv.type, score: total, pass: pc, fail: fc, otp});
+  const send = (n = 1) => fetch(GAS_URL + "?" + q, {mode: "no-cors", keepalive: true}).catch(() => { if (n < 3) setTimeout(() => send(n + 1), 2000); });
+  send();
+  $("go").disabled = false; $("go").textContent = "🔄 ทดสอบรอบใหม่"; $("go").onclick = startTest;
+}
+function dlOtp() {
+  otpImage(otp, `${cfgv.unit ? "หน่วยที่ " + cfgv.unit : "Mix 17 หน่วย" + lvName()} · ${cfgv.type === "vocab" ? "คำศัพท์" : "ประโยค"} · ผ่าน ${pc}/${Q.length} ข้อ · ${total} คะแนน`);
+}
+function dlOtpW() {
+  otpImage(wotp, `ทดสอบการเขียน · ${wTypeName()} · ${lvLabel(cfgW.level)} · ผ่าน ${wpc}/${WQ.length} ข้อ · ${wtotal} คะแนน`);
+}
+function otpImage(code, line) {
+  const c = document.createElement("canvas"); c.width = 900; c.height = 520; const x = c.getContext("2d");
+  x.fillStyle = "#07101f"; x.fillRect(0, 0, 900, 520); x.strokeStyle = "#35d8ff"; x.lineWidth = 6; x.strokeRect(12, 12, 876, 496);
+  x.textAlign = "center"; x.fillStyle = "#35d8ff"; x.font = "bold 36px Tahoma,sans-serif"; x.fillText("Everyday English", 450, 80);
+  x.fillStyle = "#eaf1ff"; x.font = "32px Tahoma,sans-serif"; x.fillText(`${user.fn} ${user.ln} (${user.cls})`, 450, 150);
+  x.fillStyle = "#ffcc00"; x.font = "bold 130px Tahoma,sans-serif"; x.fillText("OTP " + code, 450, 300);
+  x.fillStyle = "#8fa3c7"; x.font = "28px Tahoma,sans-serif";
+  x.fillText(line, 450, 380);
+  x.fillText(new Date().toLocaleString("th-TH"), 450, 430); x.fillText("แสดงภาพนี้ให้ครูเพื่อรับรางวัล", 450, 475);
+  const a = document.createElement("a"); a.download = `OTP_${code}.png`; a.href = c.toDataURL("image/png"); a.click();
+}
+
+/* ===== โหมดทดสอบการเขียน (ฟังเสียง → พิมพ์ด้วยคีย์บอร์ด ENG ในแอป) ===== */
+const WPASS = {vocab: 100, sent: 90};   // % ความถูกต้องขั้นต่ำต่อข้อ (ไม่สนตัวพิมพ์เล็ก/ใหญ่ และเครื่องหมายวรรคตอน)
+function lvLabel(l) { return {random: "Random 17 หน่วย", low: "LOW", medium: "MEDIUM", high: "HIGH"}[l] || l; }
+function wTypeName() { return {vocab: "คำศัพท์", sent: "ประโยค", both: "คำศัพท์+ประโยค"}[cfgW.type] || cfgW.type; }
+function wTypes() { return cfgW.type === "both" ? ["vocab", "sent"] : [cfgW.type]; }
+function wPool() {
+  let out = [];
+  wTypes().forEach(t => {
+    let p = pool(t, 0);                                                    // รวมทั้ง 17 หน่วย
+    if (cfgW.level !== "random") p = p.filter(r => levelOf(t, r) === cfgW.level);
+    out = out.concat(p.map(r => ({r, t})));
+  });
+  return out;
+}
+function wLvInfo() {
+  const g = {low: 0, medium: 0, high: 0};
+  wTypes().forEach(t => (D[t] || []).forEach(r => g[levelOf(t, r)]++));
+  return (D.vocab.length + D.sent.length) ? `LOW ${g.low} ข้อ · MEDIUM ${g.medium} ข้อ · HIGH ${g.high} ข้อ` : "";
+}
+function showWCfg() {
+  $("winfo").innerHTML = `ระดับ: <b>${lvLabel(cfgW.level)}</b> · <b>${wTypeName()}</b> · ${cfgW.count} ข้อ · ผ่านอย่างน้อย ${cfgW.pass} ข้อ${wFreshLeft()}`;
+  $("awt").value = cfgW.type; $("awl").value = cfgW.level; $("awc").textContent = cfgW.count; $("awp").textContent = cfgW.pass; $("wlvinfo").textContent = wLvInfo();
+}
+function wcfg(k, v) { if (db) db.ref("pronun/configW/" + k).set(v); else { cfgW[k] = v; showWCfg(); } }
+function wstep(k, d) { wcfg(k, Math.max(1, cfgW[k] + d)); }
+
+/* สุ่มข้อที่ยังไม่เคยออก (แยกประวัติจากโหมดพูด) */
+function wAskedKey() { return "pt_askedW|" + [user.fn, user.ln, user.cls, cfgW.type, cfgW.level].join("|").toLowerCase(); }
+function wGetAsked() { try { return new Set(JSON.parse(localStorage.getItem(wAskedKey()) || "[]")); } catch (e) { return new Set(); } }
+const wKey = q => q.r[3].toLowerCase();
+function wPick(p, n) {
+  const uniq = [...new Map(p.map(q => [wKey(q), q])).values()], seen = wGetAsked();
+  let out = shuffle(uniq.filter(q => !seen.has(wKey(q)))).slice(0, n);
+  if (out.length < n && uniq.length > out.length) {
+    const used = new Set(out.map(wKey));
+    const fill = shuffle(uniq.filter(q => !used.has(wKey(q)))).slice(0, n - out.length);
+    localStorage.setItem(wAskedKey(), "[]"); out = out.concat(fill);
+  }
+  wMark = new Set(out.map(wKey)); return shuffle(out);
+}
+function wMarkAsked(q) { const k = wKey(q); if (!wMark.has(k)) return; const s = wGetAsked(); s.add(k); localStorage.setItem(wAskedKey(), JSON.stringify([...s])); }
+function wFreshLeft() {
+  if (!user || !D.vocab.length && !D.sent.length) return "";
+  const u = new Set(wPool().map(wKey)), seen = wGetAsked(); let left = 0; u.forEach(k => { if (!seen.has(k)) left++; });
+  return u.size ? ` · ข้อใหม่ที่ยังไม่เคยออก ${left}/${u.size}` : "";
+}
+
+/* คีย์บอร์ด ENG ในหน้าเว็บ — ไม่มีช่อง input/textarea จึงไม่เรียกคีย์บอร์ดของเครื่อง และไม่มีไมค์พิมพ์ด้วยเสียง */
+(function buildKb() {
+  const rows = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"].map((r, i) => r.split("").concat(i === 3 ? ["BS"] : [])).concat([["'", ",", "SP", ".", "?", "!", "-"]]);
+  $("wkb").innerHTML = rows.map(r => `<div class="kr">${r.map(k => `<button type="button" class="k${k === "SP" ? " sp" : k === "BS" ? " bs" : ""}" data-k="${k}">${k === "BS" ? "⌫" : k === "SP" ? "space" : k}</button>`).join("")}</div>`).join("");
+  $("wkb").addEventListener("click", e => {
+    const b = e.target.closest(".k"); if (!b || !wTesting || !wPhase || !wPlayed) return;
+    const k = b.dataset.k;
+    if (k === "BS") wTyped = wTyped.slice(0, -1); else if (wTyped.length < 200) wTyped += k === "SP" ? " " : k;
+    wRender();
+  });
+  $("wkb").addEventListener("contextmenu", e => e.preventDefault());
+})();
+function wRender() { $("wtxt").textContent = wTyped; }
+
+function startW() {
+  if (!window.speechSynthesis) return alert("เบราว์เซอร์ไม่รองรับการเล่นเสียง กรุณาใช้ Chrome หรือ Safari");
+  const p = wPool();
+  if (!p.length) return alert("ยังไม่มีข้อมูลข้อสอบในระดับที่เลือก");
+  WQ = wPick(p, cfgW.count); wqi = 0; wtotal = wpc = wfc = 0; wTesting = true; wotp = "";
+  $("wOtpBox").style.display = "none"; $("wprompt").style.display = "block"; $("wgo").style.display = "none"; wupd(); loadW();
+}
+function wupd() { $("wts").textContent = wtotal; $("wtp").textContent = wpc; $("wtf").textContent = wfc; }
+function wClean(s) { return String(s).replace(/[-–—\/]/g, " ").replace(/\s+/g, " ").trim(); }
+function loadW() {
+  clearTimeout(wtm.fb); clearTimeout(wtm.nx); speechSynthesis.cancel(); wsid++;
+  wPhase = true; wPlayed = false; wTyped = ""; wRender(); wMarkAsked(WQ[wqi]);
+  $("wqn").textContent = `ข้อที่ ${wqi + 1} / ${WQ.length}`;
+  $("wspk").disabled = false; $("wspk").classList.remove("play");
+  $("whint").textContent = "กดปุ่มลำโพงเพื่อฟังโจทย์ (ฟังซ้ำได้ไม่จำกัด)";
+  $("wans").style.display = "none"; $("wkb").style.display = "none"; $("wsubmit").style.display = "none";
+  $("wres").innerHTML = ""; $("wsc").textContent = "0%";
+}
+function wPlay() {
+  if (!wTesting || !wPhase) return;
+  const text = WQ[wqi].r[3], id = ++wsid;
+  speechSynthesis.cancel();
+  const done = () => { if (id !== wsid || !wPhase) return; clearTimeout(wtm.fb); $("wspk").classList.remove("play"); wReveal(); };
+  const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = .85; u.onend = done; u.onerror = done;
+  $("wspk").classList.add("play"); $("whint").textContent = "🔊 กำลังเล่นเสียง...";
+  clearTimeout(wtm.fb); wtm.fb = setTimeout(done, Math.max(3500, text.split(/\s+/).length * 750 + 2000));   // กันกรณีเบราว์เซอร์ไม่ส่ง onend
+  speechSynthesis.speak(u);
+}
+function wReveal() {   // เสียงจบแล้ว → สร้างคีย์บอร์ด ENG
+  wPlayed = true;
+  $("wans").style.display = "block"; $("wkb").style.display = "block"; $("wsubmit").style.display = "block";
+  $("whint").textContent = "พิมพ์สิ่งที่ได้ยินด้วยคีย์บอร์ดด้านล่าง · กดลำโพงเพื่อฟังซ้ำได้";
+}
+function wSubmit() {
+  if (!wTesting || !wPhase || !wPlayed) return;
+  const q = WQ[wqi];
+  if (!wTyped.trim()) return alert("กรุณาพิมพ์คำตอบก่อนส่ง");
+  wPhase = false; wsid++; clearTimeout(wtm.fb); speechSynthesis.cancel(); $("wspk").classList.remove("play"); $("wspk").disabled = true;
+  const s = similarity(wClean(q.r[3]), wClean(wTyped)), ok = s >= WPASS[q.t];
+  wtotal += s; ok ? wpc++ : wfc++; $("wsc").textContent = s + "%"; wupd();
+  $("wkb").style.display = "none"; $("wsubmit").style.display = "none";
+  $("wres").innerHTML = `<div class="${ok ? "pass" : "fail"}" style="font-size:22px;font-weight:700">${ok ? "PASS ✅" : "FAIL ❌"} · ${s}%</div>` +
+    `<div class="sub">เฉลย: <b style="color:var(--green)">${esc(q.r[3])}</b></div><div class="sub">คำแปล: ${esc(q.r[5])}</div>`;
+  wtm.nx = setTimeout(wNext, q.t === "sent" ? 3500 : 2500);
+}
+function wNext() { if (++wqi < WQ.length) loadW(); else wFinish(); }
+function wCheat() {
+  $("mCheat").style.display = "flex"; wPhase = false; wsid++; clearTimeout(wtm.fb); speechSynthesis.cancel();
+  $("wspk").classList.remove("play"); $("wspk").disabled = true;
+  wfc++; wupd(); $("wkb").style.display = "none"; $("wsubmit").style.display = "none"; $("wans").style.display = "none";
+  $("wres").innerHTML = '<div class="fail" style="font-size:20px;font-weight:700">ทุจริต! ข้ามข้อ ❌</div><div class="sub">— ถูกตัดคะแนนข้อนี้ —</div>';
+  wtm.nx = setTimeout(wNext, 2500);
+}
+function wFinish() {
+  wTesting = false; wPhase = false;
+  $("wqn").textContent = "ทดสอบเสร็จสิ้น!"; $("wprompt").style.display = "none"; $("wans").style.display = "none"; $("wkb").style.display = "none"; $("wsubmit").style.display = "none";
+  const need = Math.min(cfgW.pass, WQ.length), ok = wpc >= need;
+  let h = `<div style="font-size:28px;font-weight:700">🎉 COMPLETE!</div><div class="sub">ผ่าน ${wpc}/${WQ.length} ข้อ · คะแนนรวม ${wtotal}</div>`;
+  if (ok) {
+    wotp = String(Math.floor(1000 + Math.random() * 9000));
+    if (db) db.ref("pronun/otps/" + wotp).set({valid: true, name: user.fn + " " + user.ln, cls: user.cls, t: Date.now(), mode: "write"});
+    $("wotpv").textContent = wotp; $("wotpinfo").textContent = `${user.fn} ${user.ln} (${user.cls}) · ผ่าน ${wpc}/${WQ.length} ข้อ · ${wtotal} คะแนน`;
+    $("wOtpBox").style.display = "block"; h += '<div class="pass" style="font-size:20px;font-weight:700">คุณผ่านเกณฑ์! 🎁</div>';
+  } else h += `<div class="fail" style="font-size:20px;font-weight:700">ยังไม่ผ่านเกณฑ์ (ต้องผ่านอย่างน้อย ${need} ข้อ) ✌️</div>`;
+  $("wres").innerHTML = h;
+  // บันทึกลง Google Sheet (ใช้ action เดิม; ระบุ unit/type ให้แยกจากโหมดพูดได้)
+  const q = new URLSearchParams({action: "save", fn: user.fn, ln: user.ln, cls: user.cls, mode: "test", unit: "WRITE-" + (cfgW.level === "random" ? "Mix" : "Mix-" + cfgW.level.toUpperCase()), type: "write-" + cfgW.type, score: wtotal, pass: wpc, fail: wfc, otp: wotp});
+  const send = (n = 1) => fetch(GAS_URL + "?" + q, {mode: "no-cors", keepalive: true}).catch(() => { if (n < 3) setTimeout(() => send(n + 1), 2000); });
+  send();
+  $("wgo").style.display = "block"; $("wgo").textContent = "🔄 ทดสอบการเขียนรอบใหม่"; showWCfg();
+}
+
+/* ===== Rank ===== */
+async function openRank() {
+  $("mRank").style.display = "flex"; $("rk").textContent = "กำลังโหลด...";
+  try {
+    const d = await (await fetch(GAS_URL + "?action=getRank&t=" + Date.now(), {cache: "no-store"})).json();
+    if (!Array.isArray(d) || !d.length) { $("rk").textContent = "ยังไม่มีข้อมูล"; return; }
+    $("rk").innerHTML = '<div style="overflow-x:auto"><table style="font-size:13px;white-space:nowrap"><tr><th rowspan="2">#</th><th rowspan="2">ชื่อ</th><th rowspan="2">ชั้น</th><th rowspan="2">เข้าใช้</th><th colspan="2">🎤 พูด</th><th colspan="2">✍️ เขียน</th><th rowspan="2">รวม</th></tr><tr><th>ครั้ง</th><th>คะแนน</th><th>ครั้ง</th><th>คะแนน</th></tr>' +
+      d.map(r => `<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${esc(r.cls)}</td><td>${r.visits}</td><td>${r.speakTests ?? r.tests}</td><td>${r.speakScore ?? r.score}</td><td>${r.writeTests ?? 0}</td><td>${r.writeScore ?? 0}</td><td><b>${r.score}</b></td></tr>`).join("") + "</table></div>";
+  } catch (e) { $("rk").innerHTML = '<span class="err">โหลดอันดับไม่สำเร็จ</span>'; }
+}
+
+/* ===== Admin ===== */
+function openAdmin() { $("mAdmin").style.display = "flex"; }
+function adminLogin() {
+  if ($("apw").value === ADMIN_PASSWORD) { $("aLogin").style.display = "none"; $("aCtl").style.display = "block"; showCfg(); } else $("aerr").textContent = "รหัสผ่านไม่ถูกต้อง";
+}
+function cfg(k, v) { if (db) db.ref("pronun/config/" + k).set(v); else { cfgv[k] = v; showCfg(); } }
+function step(k, d) { cfg(k, Math.max(1, cfgv[k] + d)); }
+</script>
+</body></html>
